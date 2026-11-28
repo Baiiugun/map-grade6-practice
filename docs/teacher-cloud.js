@@ -4,6 +4,18 @@ const mapAttemptColumns = "id,paper_id,student,question_ids,answers,revision,sta
 const mapMarks = { correct: "正确", incorrect: "错误", unscored: "不计分", unanswered: "未答" };
 const mapClock = new Intl.DateTimeFormat("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 
+const mapPresenceMs = 75_000;
+const mapAttemptStates = { live: "作答中", inactive: "已暂停或离开", submitted: "已交卷" };
+
+function mapTeacherSubjectLabel(subject) {
+  return subject === "Language Usage" ? "Language Use" : subject;
+}
+
+function mapAttemptState(record, cutoff) {
+  if (record.submitted_at) return "submitted";
+  return Date.parse(record.updated_at) >= cutoff ? "live" : "inactive";
+}
+
 function mapReadBank(text) {
   const startTag = '<script id="practice-bank" type="application/json">';
   const start = text.indexOf(startTag);
@@ -63,6 +75,8 @@ async function mountMapTeacher() {
   const paperCache = new Map();
   let papers = new Map();
   let worksheet = null;
+  let scope = null;
+  let scopedPapers = [];
   let classCode = "";
   let sessionId = null;
   let attempts = [];
@@ -78,7 +92,7 @@ async function mountMapTeacher() {
   function title(paper) {
     if (!paper) return "原卷";
     if (paper.locale === "zh-CN") return paper.grade + " 年级 · " + paper.display.difficulty + " · " + paper.display.domain + " · " + paper.display.kind + " " + paper.number + "（中文版）";
-    return "Grade " + paper.grade + " · " + paper.difficulty + " · " + paper.domain + " · " + paper.kind + " " + paper.number;
+    return "Grade " + paper.grade + " · " + mapTeacherSubjectLabel(paper.subject) + " · " + paper.difficulty + " · " + paper.domain + " · " + paper.kind + " " + paper.number;
   }
 
   async function loadPaper(id) {
@@ -127,21 +141,27 @@ async function mountMapTeacher() {
     return box;
   }
 
+  function attemptProgress(record) {
+    if (record.submitted_at) return score(record) + " 分";
+    return Object.keys(record.answers).length + " / " + record.question_ids.length + " 题";
+  }
+
   function updateSelected(next) {
     const previous = selected;
     selected = next;
     get("selected-attempt").hidden = !next;
     if (next) {
-      const answered = Object.keys(next.answers).length;
-      get("selected-summary").textContent = next.student + " · " + title(papers.get(next.paper_id))
-        + " · " + (next.submitted_at ? "已交卷 · " + score(next) + " 分" : "作答中 · " + answered + " / " + next.question_ids.length + " 题");
+      const state = mapAttemptStates[mapAttemptState(next, Date.now() - mapPresenceMs)];
+      get("selected-summary").textContent = [next.student, title(papers.get(next.paper_id)), state, attemptProgress(next)].join(" · ");
     }
-    if (previous?.id !== next?.id || previous?.revision !== next?.revision || previous?.graded_at !== next?.graded_at) {
+    const answersChanged = previous?.revision !== next?.revision
+      && JSON.stringify(previous?.answers) !== JSON.stringify(next?.answers);
+    if (previous?.id !== next?.id || previous?.submitted_at !== next?.submitted_at || previous?.graded_at !== next?.graded_at || answersChanged) {
       worksheet?.refreshOverlay();
     }
   }
 
-  function renderAttempts() {
+  function renderAttempts(cutoff = Date.now() - mapPresenceMs) {
     const rows = attempts.map(record => {
       const row = document.createElement("tr");
       const action = document.createElement("td");
@@ -152,13 +172,15 @@ async function mountMapTeacher() {
       });
       button.setAttribute("aria-label", "在讲义中看 " + record.student + " 的作答");
       action.append(button);
-      const progress = Object.keys(record.answers).length + " / " + record.question_ids.length + " 题";
-      for (const text of [
-        record.student, title(papers.get(record.paper_id)),
-        record.submitted_at ? "已交卷 · " + score(record) + " 分" : "作答中 · " + progress,
-        mapClock.format(new Date(record.updated_at)),
-      ]) row.append(mapElement("td", text));
-      row.append(action);
+      const state = mapAttemptStates[mapAttemptState(record, cutoff)];
+      const time = mapElement("time", mapClock.format(new Date(record.updated_at)));
+      time.dateTime = record.updated_at;
+      const activity = document.createElement("td");
+      activity.append(time);
+      for (const text of [record.student, title(papers.get(record.paper_id)), state, attemptProgress(record)]) {
+        row.append(mapElement("td", text));
+      }
+      row.append(activity, action);
       return row;
     });
     get("attempt-rows").replaceChildren(...rows);
@@ -170,12 +192,21 @@ async function mountMapTeacher() {
   async function refreshAttempts() {
     if (!sessionId || !classCode) return;
     const request = ++loadNumber;
+    if (!scopedPapers.length) {
+      attempts = [];
+      renderAttempts();
+      get("attempt-status").textContent = "";
+      return;
+    }
+    const cutoff = Date.now() - mapPresenceMs;
+    const cutoffIso = new Date(cutoff).toISOString();
     let query = client.from("map_g6_attempts").select(mapAttemptColumns)
-      .order("updated_at", { ascending: false }).order("id").limit(rowLimit);
+      .in("paper_id", scopedPapers.map(paper => paper.id)).order("updated_at", { ascending: false }).order("id").limit(rowLimit);
     const student = get("filter-student").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
     const state = get("filter-state").value;
     if (student) query = query.like("student", student + "%");
-    if (state === "live") query = query.is("submitted_at", null);
+    if (state === "live") query = query.is("submitted_at", null).gte("updated_at", cutoffIso);
+    if (state === "inactive") query = query.is("submitted_at", null).lt("updated_at", cutoffIso);
     if (state === "submitted") query = query.not("submitted_at", "is", null);
     const { data, error } = await query;
     if (request !== loadNumber || !sessionId) return;
@@ -184,7 +215,7 @@ async function mountMapTeacher() {
       return;
     }
     attempts = data || [];
-    renderAttempts();
+    renderAttempts(cutoff);
     if (selected) {
       const selectedId = selected.id;
       let fresh = attempts.find(record => record.id === selectedId);
@@ -207,6 +238,40 @@ async function mountMapTeacher() {
     }, 350);
   }
 
+  function setScope(subject, grade) {
+    if (scope?.subject !== subject || scope?.grade !== grade) {
+      rowLimit = 50;
+      attempts = [];
+      renderAttempts();
+      get("attempt-status").textContent = "";
+      get("share-link").hidden = true;
+      get("share-status").textContent = "";
+      updateSelected(null);
+    }
+    scope = { subject, grade };
+    const subjectPapers = [...papers.values()].filter(paper => paper.subject === subject);
+    scopedPapers = subjectPapers.filter(paper => String(paper.grade) === grade);
+    get("worksheet-subject").value = subject;
+    const gradeSelect = get("worksheet-grade");
+    gradeSelect.replaceChildren(...mapGradeOptions(subjectPapers).map(([value, label]) => new Option(label, value)));
+    gradeSelect.value = grade;
+    get("share-entry").disabled = !scopedPapers.length;
+    get("teacher-worksheet").hidden = false;
+    const showSupplement = subject === "Reading" && grade === "6";
+    get("supplement-report").hidden = !showSupplement;
+    if (showSupplement && !stopReadingReport) stopReadingReport = watchSupplementReport(client);
+    if (worksheet) worksheet.setCatalog(scopedPapers);
+    else worksheet = startMapWorksheet({ papers: scopedPapers, images: {} }, loadPaper, overlay, () => updateSelected(null));
+  }
+
+  function linkedScope() {
+    const hash = location.hash.slice(1);
+    const paper = papers.get(hash);
+    if (paper) return { subject: paper.subject, grade: String(paper.grade), id: paper.id };
+    if (hash === "supplement-report") return { subject: "Reading", grade: "6" };
+    return null;
+  }
+
   async function loadCatalog() {
     const { data, error } = await client.rpc("map_g6_catalog", { p_class_code: classCode });
     if (error) throw error;
@@ -214,16 +279,13 @@ async function mountMapTeacher() {
     get("import-summary").textContent = data.length
       ? "导入题库 · 已有 " + data.length + " 份原卷"
       : "首次使用 · 请导入本地老师版";
-    get("teacher-worksheet").hidden = !data.length;
-    get("share-entry").disabled = !data.length;
-    get("share-paper").disabled = !data.length;
-    if (data.length && !worksheet) {
-      worksheet = startMapWorksheet({ papers: data, images: {} }, loadPaper, overlay, () => updateSelected(null));
-    } else if (data.length) {
-      worksheet.setCatalog(data);
-    } else {
-      get("import-bank").open = true;
-    }
+    get("bank-total").textContent = data.length + " 份原卷 · "
+      + data.reduce((sum, paper) => sum + paper.questions.length, 0) + " 道题";
+    if (!data.length) get("import-bank").open = true;
+    const defaultSubject = data.some(paper => paper.subject === "Language Usage") ? "Language Usage" : "Reading";
+    const current = scope || linkedScope() || { subject: defaultSubject, grade: "6" };
+    setScope(current.subject, current.grade);
+    if (location.hash === "#supplement-report") get("supplement-report").scrollIntoView({ block: "start" });
   }
 
   async function openWorkspace(session) {
@@ -239,7 +301,6 @@ async function mountMapTeacher() {
     workspace.hidden = false;
     status.textContent = "";
     get("teacher-who").textContent = session.user.email || "老师";
-    stopReadingReport = watchSupplementReport(client);
     try {
       const { data: settings, error: settingsError } = await client.from("map_g6_class").select("class_code").single();
       if (settingsError) throw settingsError;
@@ -322,7 +383,7 @@ async function mountMapTeacher() {
 
   async function share(paperId = "") {
     const url = new URL("./", location.href);
-    const params = new URLSearchParams({ class: classCode });
+    const params = new URLSearchParams({ class: classCode, subject: scope.subject, grade: scope.grade });
     if (paperId) params.set("paper", paperId);
     if (papers.get(paperId)?.locale === "zh-CN") url.searchParams.set("reading", "zh");
     url.hash = params.toString();
@@ -339,6 +400,28 @@ async function mountMapTeacher() {
     }
   }
 
+  function changeScope() {
+    if (!scope) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    setScope(get("worksheet-subject").value, get("worksheet-grade").value);
+    refreshAttempts();
+  }
+
+  window.addEventListener("hashchange", () => {
+    const linked = linkedScope();
+    if (!scope || !linked) return;
+    if (scope.subject !== linked.subject || scope.grade !== linked.grade) {
+      setScope(linked.subject, linked.grade);
+      refreshAttempts();
+    }
+    if (linked.id && linked.id !== worksheet.activeId()) {
+      updateSelected(null);
+      worksheet.open(linked.id, false);
+    }
+    if (location.hash === "#supplement-report") get("supplement-report").scrollIntoView({ block: "start" });
+  });
+  get("worksheet-subject").onchange = changeScope;
+  get("worksheet-grade").onchange = changeScope;
   get("share-entry").onclick = () => share();
   get("share-paper").onclick = () => share(worksheet?.activeId());
   get("clear-attempt").onclick = () => updateSelected(null);

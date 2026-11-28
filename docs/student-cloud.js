@@ -1,5 +1,14 @@
 "use strict";
 
+const MAP_PRACTICE_SUBJECTS = [
+  ["Reading", "Reading"],
+  ["Language Usage", "Language Use"],
+];
+
+function mapPracticeSubjectLabel(value) {
+  return MAP_PRACTICE_SUBJECTS.find(([subject]) => subject === value)?.[1] || value;
+}
+
 const MAP_READING_SUPPLEMENTS = new Map([
   ["6", "reading/grade-6.html#/grade/6/skills"],
 ]);
@@ -11,7 +20,7 @@ function renderMapReadingResources(grade, subject) {
 
   document.getElementById("reading-resources").hidden = !visible;
   link.hidden = !route;
-  for (const id of ["resource-zh", "resource-en"]) document.getElementById(id).hidden = !visible || grade !== "6";
+  for (const id of ["resource-zh", "resource-en", "resource-original-zh"]) document.getElementById(id).hidden = !visible || grade !== "6";
   if (route) {
     link.href = route;
     link.textContent = "Grade " + grade + " 原有专项练习";
@@ -149,33 +158,68 @@ async function mountMapStudent() {
   const linkedId = link.get("paper") || "";
   const chinese = url.searchParams.get("reading") === "zh" || linkedId.endsWith(":zh-cn");
   const toggle = get("reading-mode");
+  const code = get("class-code");
+  const name = get("student-name");
+  const subject = get("join-subject");
+  const grade = get("join-grade");
+  const form = get("join-form");
+  const hint = get("join-status");
+  const start = get("join-button");
+  const linkedSubject = link.get("subject");
+  let usePaperLink = Boolean(linkedId);
+
+  function updateGrade() {
+    grade.disabled = !subject.value;
+    for (const option of grade.options) {
+      if (!option.value) continue;
+      option.disabled = (chinese || subject.value === "Language Usage") && option.value !== "6";
+      option.textContent = "Grade " + option.value + (option.disabled ? "（暂无题库）" : "");
+    }
+    get("join-reading-resources").hidden = subject.value !== "Reading" || grade.value !== "6";
+  }
+
   toggle.textContent = chinese ? "返回英文原卷题库" : "Reading 中文原卷题库";
   toggle.onclick = () => {
     if (chinese) url.searchParams.delete("reading");
     else url.searchParams.set("reading", "zh");
     link.delete("paper");
+    link.set("subject", "Reading");
+    link.set("grade", "6");
     if (code.value.trim()) link.set("class", code.value.trim());
     url.hash = link.toString();
     location.assign(url.href);
   };
   if (chinese) {
-    get("join-title").textContent = "进入中文阅读原卷题库";
-    get("join-grade").closest("label").hidden = true;
-    document.querySelector("#join-view .kicker").textContent = "MAP · 中文阅读";
+    get("join-title").textContent = "Reading 中文原卷题库";
+    subject.disabled = true;
   }
-  const code = get("class-code");
-  const name = get("student-name");
-  const grade = get("join-grade");
-  const form = get("join-form");
-  const hint = get("join-status");
-  const start = get("join-button");
   grade.append(...mapGradeOptions().map(([value, label]) => new Option(label, value)));
+  subject.value = chinese ? "Reading" : linkedSubject === "Language Use" ? "Language Usage" : linkedSubject || "";
+  grade.value = chinese ? "6" : link.get("grade") || "";
+  if (!subject.value || (subject.value === "Language Usage" && grade.value !== "6")) grade.value = "";
+  updateGrade();
   code.value = link.get("class") || saved.code || "";
   name.value = saved.code === code.value ? saved.name || "" : "";
+  subject.addEventListener("change", () => {
+    usePaperLink = false;
+    grade.value = "";
+    hint.textContent = "";
+    updateGrade();
+  });
+  grade.addEventListener("change", () => {
+    usePaperLink = false;
+    hint.textContent = "";
+    updateGrade();
+  });
 
   async function join() {
     const student = name.value.trim().toUpperCase();
     const classCode = code.value.trim().toLowerCase();
+    if (!usePaperLink && (!subject.value || !grade.value)) {
+      hint.textContent = "请先选择科目，再选择年级。";
+      (subject.value ? grade : subject).focus();
+      return;
+    }
     if (!/^[A-Z]{1,12}[0-9]{0,4}$/.test(student)) {
       hint.textContent = "请输入姓名拼音缩写，例如 HQ 或 HQ2。";
       return;
@@ -195,6 +239,16 @@ async function mountMapStudent() {
         : paper.locale !== "zh-CN");
       if (chinese && !papers.length) throw new Error("中文阅读题库尚未导入，请联系老师。");
       if (!papers?.length) throw new Error("题库尚未导入，请联系老师。");
+      const linkedPaper = usePaperLink && papers.find(paper => paper.id === linkedId);
+      const initialSubject = linkedPaper?.subject || subject.value;
+      const initialGrade = linkedPaper ? String(linkedPaper.grade) : grade.value;
+      if (!initialSubject || !initialGrade) {
+        usePaperLink = false;
+        throw new Error("找不到链接里的原卷，请选择科目和年级。");
+      }
+      const readingLink = get("resource-original-zh");
+      const readingHash = new URLSearchParams({ class: classCode, subject: "Reading", grade: "6" });
+      readingLink.href = "?reading=zh#" + readingHash;
       mapWriteLocal(savedKey, { code: classCode, name: student });
       get("join-view").hidden = true;
       get("practice-app").hidden = false;
@@ -204,7 +258,7 @@ async function mountMapStudent() {
         mapWriteLocal(savedKey, { code: classCode, name: "" });
         location.reload();
       };
-      startMapPractice({ papers, images: {} }, cloud, student, linkedId, grade.value, chinese);
+      startMapPractice({ papers, images: {} }, cloud, student, linkedPaper?.id, initialSubject, initialGrade, chinese);
     } catch (error) {
       get("join-view").hidden = false;
       get("practice-app").hidden = true;
@@ -215,9 +269,11 @@ async function mountMapStudent() {
     }
   }
 
+  // Existing original-paper links may omit subject and grade; the catalog supplies both.
+  form.noValidate = true;
   form.addEventListener("submit", event => {
     event.preventDefault();
     join();
   });
-  if (name.value && code.value) await join();
+  if (name.value && code.value && (chinese || usePaperLink || (subject.value && grade.value))) await join();
 }

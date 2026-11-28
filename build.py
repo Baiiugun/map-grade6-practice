@@ -35,26 +35,28 @@ def replace_function(source, name, replacement):
 
 
 STUDENT_GATE = """
-    <section class="reading-entry map-card" aria-labelledby="supplement-title">
-      <h2 id="supplement-title">MAP 阅读补充练习</h2>
-      <nav class="edition-links" aria-label="选择阅读版本">
-        <a href="reading/supplement-zh.html">中文翻译版阅读练习 <span aria-hidden="true">→</span></a>
-        <a href="reading/supplement-en.html">英文原版阅读练习 <span aria-hidden="true">→</span></a>
-      </nav>
-      <a class="reading-teacher" href="作答记录-老师登录版本.html#supplement-report">老师查看阅读进度</a>
-    </section>
-    <div class="map-toolbar"><button class="map-button" id="reading-mode" type="button">Reading 中文原卷题库</button></div>
     <section id="join-view" class="map-card map-gate" aria-labelledby="join-title">
-      <p class="kicker">MAP · GRADE 1–12</p>
-      <h1 id="join-title">进入原卷题库</h1>
-      <p class="map-muted">选择年级后，使用老师发来的链接或班级码进入题库。</p>
+      <h1 id="join-title">进入练习</h1>
       <form id="join-form" class="map-form">
-        <label>年级 <select id="join-grade"><option value="">进入题库后再选</option></select></label>
+        <label>1. 科目 <select id="join-subject" required>
+          <option value="">选择科目</option>
+          <option value="Reading">Reading</option>
+          <option value="Language Usage">Language Use</option>
+        </select></label>
+        <label>2. 年级 <select id="join-grade" required disabled><option value="">选择年级</option></select></label>
         <label>姓名拼音缩写 <input id="student-name" maxlength="16" placeholder="例如 HQ" autocapitalize="characters" required></label>
         <label>班级码 <input id="class-code" maxlength="36" autocomplete="off" spellcheck="false" required></label>
         <button class="map-button map-primary" id="join-button" type="submit">进入题库</button>
       </form>
       <p id="join-status" class="map-status" role="status"></p>
+      <div id="join-reading-resources" hidden>
+        <h2>Grade 6 Reading 学习资源</h2>
+        <nav class="edition-links" aria-label="选择阅读版本">
+          <a href="reading/supplement-zh.html">中文翻译版阅读练习</a>
+          <a href="reading/supplement-en.html">英文原版阅读练习</a>
+        </nav>
+        <button class="map-button" id="reading-mode" type="button">Reading 中文原卷题库</button>
+      </div>
     </section>
     <p id="sync-status" class="map-status" role="status"></p>
     <div id="practice-app" hidden>
@@ -67,6 +69,7 @@ READING_RESOURCES = """      <section id="reading-resources" class="map-card" ar
           <a class="map-button" id="reading-supplement" target="_blank" rel="noopener" hidden>补充阅读练习</a>
           <a class="map-button" id="resource-zh" href="reading/supplement-zh.html" hidden>中文翻译版阅读练习</a>
           <a class="map-button" id="resource-en" href="reading/supplement-en.html" hidden>英文原版阅读练习</a>
+          <a class="map-button" id="resource-original-zh" href="?reading=zh#subject=Reading&amp;grade=6" hidden>Reading 中文原卷题库</a>
         </div>
         <p class="map-status" id="reading-supplement-status" role="status"></p>
       </section>
@@ -84,7 +87,27 @@ TEACHER_WORKSPACE = """
     </section>
     <p id="teacher-status" class="map-status" role="status"></p>
     <div id="teacher-workspace" hidden>
-      <section class="map-card" id="supplement-report" aria-labelledby="supplement-heading">
+      <section class="map-card">
+        <div class="map-toolbar">
+          <strong id="teacher-who"></strong>
+          <label>科目 <select id="worksheet-subject"><option value="Reading">Reading</option><option value="Language Usage">Language Use</option></select></label>
+          <label>年级 <select id="worksheet-grade"></select></label>
+          <button class="map-button" id="share-entry" disabled>复制本年级学生链接</button>
+          <button class="map-button" id="share-paper" disabled>复制当前原卷链接</button>
+          <button class="map-button" id="teacher-sign-out">退出</button>
+        </div>
+        <input id="share-link" class="map-share" aria-label="学生链接" readonly hidden>
+        <p id="share-status" class="map-status" role="status"></p>
+        <details id="import-bank">
+          <summary id="import-summary">题库导入</summary>
+          <form id="import-form" class="map-form">
+            <label>选择要导入的 MAP 本地老师版 HTML <input id="bank-file" type="file" accept=".html,text/html" required></label>
+            <button class="map-button map-primary" id="import-button" type="submit">导入 Supabase</button>
+          </form>
+          <p id="import-status" class="map-status" role="status"></p>
+        </details>
+      </section>
+      <section class="map-card" id="supplement-report" aria-labelledby="supplement-heading" hidden>
         <h2 id="supplement-heading">补充阅读进度</h2>
         <p class="map-muted">首次正确率按每道题的第一次作答计算。订正后，待订正题数会更新。</p>
         <div class="map-toolbar">
@@ -102,36 +125,21 @@ TEACHER_WORKSPACE = """
           <div id="reading-detail-content"></div>
         </section>
       </section>
-      <section class="map-card">
-        <div class="map-toolbar">
-          <strong id="teacher-who"></strong>
-          <button class="map-button" id="share-entry" disabled>复制学生链接</button>
-          <button class="map-button" id="share-paper" disabled>复制当前原卷链接</button>
-          <button class="map-button" id="teacher-sign-out">退出</button>
-        </div>
-        <input id="share-link" class="map-share" aria-label="学生链接" readonly hidden>
-        <p id="share-status" class="map-status" role="status"></p>
-        <details id="import-bank">
-          <summary id="import-summary">题库导入</summary>
-          <form id="import-form" class="map-form">
-            <label>选择要导入的 MAP 本地老师版 HTML <input id="bank-file" type="file" accept=".html,text/html" required></label>
-            <button class="map-button map-primary" id="import-button" type="submit">导入 Supabase</button>
-          </form>
-          <p id="import-status" class="map-status" role="status"></p>
-        </details>
-      </section>
       <section class="map-card" aria-labelledby="attempt-title">
         <h2 id="attempt-title">实时作答</h2>
         <div class="map-toolbar">
           <label>学生缩写 <input id="filter-student" type="search" maxlength="16"></label>
-          <label>状态 <select id="filter-state"><option value="">全部</option><option value="live">作答中</option><option value="submitted">已交卷</option></select></label>
+          <label>状态 <select id="filter-state">
+            <option value="">全部</option><option value="live">作答中</option>
+            <option value="inactive">已暂停或离开</option><option value="submitted">已交卷</option>
+          </select></label>
           <button class="map-button" id="refresh-attempts">刷新</button>
         </div>
         <p id="attempt-status" class="map-status" role="status"></p>
         <p id="attempt-empty" class="map-muted" hidden>这个筛选范围内暂无作答。</p>
         <div class="map-table-wrap">
           <table id="attempt-table" class="map-table" hidden>
-            <thead><tr><th scope="col">学生</th><th scope="col">原卷</th><th scope="col">进度／分数</th><th scope="col">更新时间</th><th scope="col">操作</th></tr></thead>
+            <thead><tr><th scope="col">学生</th><th scope="col">原卷</th><th scope="col">状态</th><th scope="col">进度／分数</th><th scope="col">最后活动</th><th scope="col">操作</th></tr></thead>
             <tbody id="attempt-rows"></tbody>
           </table>
         </div>
@@ -142,9 +150,6 @@ TEACHER_WORKSPACE = """
         <button class="map-button" id="clear-attempt">返回纯讲义</button>
       </section>
       <div id="teacher-worksheet" hidden>
-        <section class="map-card map-toolbar">
-          <label>讲义年级 <select id="worksheet-grade"></select></label>
-        </section>
         <p id="worksheet-status" class="map-status" role="status"></p>
 """
 
@@ -173,10 +178,7 @@ GRADE_DIALOG = """
 def student_template():
     template = read(SOURCE / "practice.template.html")
     template = swap(template, "<span>MAP 本地练习</span>", "<span>MAP 在线练习</span>")
-    template = swap(template, "按科目、年级和难度，找到要练习的原卷。", "先选年级，再按科目和难度选择原卷。")
-    template = swap(template, '''          <label><span><b>01</b> 科目</span><select id="subject"></select></label>
-          <label><span><b>02</b> 年级</span><select id="grade"></select></label>''', '''          <label><span><b>01</b> 年级</span><select id="grade"></select></label>
-          <label><span><b>02</b> 科目</span><select id="subject"></select></label>''')
+    template = swap(template, "按科目、年级和难度，找到要练习的原卷。", "先选科目，再选年级和原卷。")
     template = swap(template, '<nav class="site-nav" aria-label="主要导航">', '<nav id="student-controls" class="site-nav" aria-label="主要导航" hidden>')
     template = swap(template, '<button id="nav-history" type="button">练习记录</button>', '<button id="nav-history" type="button">练习记录</button><button id="change-student" type="button">更换学生</button>')
     template = swap(template, "  <main>\n", "  <main>\n" + STUDENT_GATE)
@@ -191,26 +193,21 @@ def student_script():
     source = swap(source, 'const bank = JSON.parse(document.getElementById("practice-bank").textContent);\nconst teacherEdition = bank.edition === "teacher";\n', "")
     source = swap(source, "const prefix = `map-local-practice-v1:${bank.edition}:`;", "const prefix = `map-g6-v1:${cloud.classCode}:${student}:${chinese ? 'reading-zh:' : ''}`;")
     source = swap(source, "const encoder = new TextEncoder();\n", "")
-    source = swap(source, 'const filters = ["subject", "grade", "difficulty", "paper"];', 'const filters = ["grade", "subject", "difficulty", "paper"];')
     source = swap(source, '''  const subjects = [...new Set(bank.papers.map(paper => paper.subject))];
   selection.subject = fillSelect(get("subject"), subjects.map(subject => [subject, subject]), selection.subject, "选择科目");
   const inSubject = bank.papers.filter(paper => paper.subject === selection.subject);
   const grades = [...new Set(inSubject.map(paper => paper.grade))].sort((a, b) => a - b);
-  selection.grade = fillSelect(get("grade"), grades.map(grade => [String(grade), `Grade ${grade}`]), selection.grade, "选择年级");
-  const inGrade = inSubject.filter(paper => String(paper.grade) === selection.grade);''', '''  selection.grade = fillSelect(get("grade"), chinese
-    ? [...new Set(bank.papers.map(paper => String(paper.grade)))].sort((a, b) => a - b).map(value => [value, value + " 年级"])
-    : mapGradeOptions(bank.papers), selection.grade, "选择年级");
-  const inGrade = bank.papers.filter(paper => String(paper.grade) === selection.grade);
-  const subjects = new Set(inGrade.map(paper => paper.subject));
-  if (!chinese && MAP_READING_SUPPLEMENTS.has(selection.grade)) subjects.add("Reading");
-  selection.subject = fillSelect(get("subject"), [...subjects].map(subject => [subject, chinese ? inGrade[0].display.subject : subject]), chinese ? "Reading" : selection.subject, "选择科目");
-  if (!chinese) renderMapReadingResources(selection.grade, selection.subject);
-  const inSubject = inGrade.filter(paper => paper.subject === selection.subject);''')
-    source = swap(source, '  const levels = ["Basic", "Proficient", "Advanced"].filter(level => inGrade.some', '  const levels = ["Basic", "Proficient", "Advanced"].filter(level => inSubject.some')
-    source = swap(source, "  const inLevel = inGrade.filter(", "  const inLevel = inSubject.filter(")
+  selection.grade = fillSelect(get("grade"), grades.map(grade => [String(grade), `Grade ${grade}`]), selection.grade, "选择年级");''', '''  selection.subject = fillSelect(get("subject"), chinese
+    ? [["Reading", bank.papers[0].display.subject]]
+    : MAP_PRACTICE_SUBJECTS, selection.subject, "选择科目");
+  const inSubject = bank.papers.filter(paper => paper.subject === selection.subject);
+  selection.grade = fillSelect(get("grade"), chinese
+    ? [...new Set(inSubject.map(paper => String(paper.grade)))].map(value => [value, value + " 年级"])
+    : selection.subject ? mapGradeOptions(inSubject) : [], selection.grade, "选择年级");
+  if (!chinese) renderMapReadingResources(selection.grade, selection.subject);''')
     source = swap(source, '    get("selection-caption").textContent = "请选择科目、年级、难度和原卷。";', '''    get("selection-caption").textContent = selection.grade && !inGrade.length
-      ? `Grade ${selection.grade} 暂无 MAP 原卷。`
-      : "请选择年级、科目、难度和原卷。";''')
+      ? `${mapPracticeSubjectLabel(selection.subject)} · Grade ${selection.grade} 暂无原卷。`
+      : "请选择科目、年级、难度和原卷。";''')
     source = swap(source, "let active = null;", "let active = null;\nlet opening = 0;\nlet finishing = false;")
     source = swap(source, 'function showView(name) {\n', 'function showView(name) {\n  if (name !== "quiz") { opening += 1; cloud.show(null); }\n')
     source = swap(source, 'id: now.toString(36) + "-" + Math.random().toString(36).slice(2),', "id: crypto.randomUUID(),\n    token: crypto.randomUUID(),\n    revision: 0,")
@@ -238,7 +235,19 @@ async function openAttempt(record) {
     return;
   }
 """.strip())
-    source = swap(source, '  showView("quiz");\n  renderQuiz();', '  showView("quiz");\n  cloud.show(record);\n  if (!record.submittedAt && !record.submitRequested) cloud.save(record);\n  renderQuiz();')
+    source = swap(source, '  showView("quiz");\n  renderQuiz();', '  showView("quiz");\n  cloud.show(record);\n  syncPresence();\n  renderQuiz();')
+    source = swap(source, 'function requestFinish() {', '''function syncPresence() {
+  const record = active?.record;
+  if (!record || document.hidden || get("quiz-view").hidden || record.submittedAt || record.submitRequested) return;
+  const latest = load("attempt:" + record.id);
+  if (latest?.revision > record.revision) return;
+  saveAttempt(record);
+}
+
+window.setInterval(syncPresence, 25000);
+document.addEventListener("visibilitychange", syncPresence);
+
+function requestFinish() {''')
     source = replace_function(source, "answerMark", "")
     source = replace_function(source, "renderTeacher", "")
     source = swap(source, '  renderTeacher(question, reviewed);\n', "")
@@ -293,25 +302,42 @@ if (linkedPaper) {
     paper: linkedPaper.id,
     range: "0",
   });
-} else if (chinese && !bank.papers.some(paper => String(paper.grade) === selection.grade)) {
-  Object.assign(selection, { grade: String(bank.papers[0].grade), subject: "Reading" });
-} else if (!chinese && initialGrade && initialGrade !== selection.grade) {
-  Object.assign(selection, { grade: initialGrade, subject: "", difficulty: "", paper: "", range: "0" });
+} else if (initialSubject !== selection.subject || initialGrade !== selection.grade) {
+  Object.assign(selection, { subject: initialSubject, grade: initialGrade, difficulty: "", paper: "", range: "0" });
   save("selection", selection);
 }'''.strip())
     source = swap(source, "function paperTitle(paper) {", "function paperTitle(paper) {\n  if (chinese) return `${paper.display.domain} · ${paper.display.kind} ${paper.number}`;")
     source = swap(source, "levels.map(level => [level, level])", "levels.map(level => [level, chinese ? inSubject.find(paper => paper.difficulty === level).display.difficulty : level])")
-    source = swap(source, "`${paper.subject} · Grade ${paper.grade}`", "(chinese ? `${paper.display.subject} · ${paper.grade} 年级` : `${paper.subject} · Grade ${paper.grade}`)")
+    source = swap(source, "`${paper.subject} · Grade ${paper.grade}`", "(chinese ? `${paper.display.subject} · ${paper.grade} 年级` : `${mapPracticeSubjectLabel(paper.subject)} · Grade ${paper.grade}`)")
     source = swap(source, "`${paper.difficulty} · ${rangeLabel(questions)}", "`${chinese ? paper.display.difficulty : paper.difficulty} · ${rangeLabel(questions)}")
-    source = swap(source, "`${paper.subject} · Grade ${paper.grade} · ${paper.difficulty}`", "(chinese ? `${paper.display.subject} · ${paper.grade} 年级 · ${paper.display.difficulty}` : `${paper.subject} · Grade ${paper.grade} · ${paper.difficulty}`)")
+    source = swap(source, "`${paper.subject} · Grade ${paper.grade} · ${paper.difficulty}`", "(chinese ? `${paper.display.subject} · ${paper.grade} 年级 · ${paper.display.difficulty}` : `${mapPracticeSubjectLabel(paper.subject)} · Grade ${paper.grade} · ${paper.difficulty}`)")
     source = swap(source, '  element.innerHTML = markup;', '  element.innerHTML = markup;\n  if (chinese) {\n    for (const details of element.querySelectorAll("details.image-text")) details.open = true;\n  }')
-    return "function startMapPractice(bank, cloud, student, initialPaperId, initialGrade, chinese) {\n" + source + "}\nmountMapStudent();"
+    return "function startMapPractice(bank, cloud, student, initialPaperId, initialSubject, initialGrade, chinese) {\n" + source + "}\nmountMapStudent();"
 
 
 def teacher_template():
     template = read(SOURCE / "teacher.template.html")
     template = swap(template, "MAP 教师讲义", "MAP 作答与讲义")
     template = swap(template, '<section class="picker" aria-label="选择原卷">', '<section class="picker" id="worksheet-filters" aria-label="选择原卷">')
+    template = swap(template, """      <div class="picker-row">
+        <span class="picker-label" id="subject-label">科目</span>
+        <div class="tabs" id="subject-tabs" role="tablist" aria-labelledby="subject-label"></div>
+      </div>
+""", "")
+    template = swap(template, "<span>能力要求</span>", '<span class="skill-heading">考点与能力</span>')
+    template = swap(template, "@@STYLE@@", """@@STYLE@@
+.worksheet:not(.has-skills) {
+  --grid: minmax(0, 1.04fr) minmax(0, .85fr) minmax(0, 1.16fr);
+}
+.worksheet:not(.has-skills) .skill-heading,
+.worksheet:not(.has-skills) .skill-cell { display: none; }
+@media (min-width: 731px) and (max-width: 1250px) {
+  .worksheet:not(.has-skills) .column-headings { display: grid; }
+  .worksheet:not(.has-skills) .question-row { grid-template-columns: var(--grid); }
+  .worksheet:not(.has-skills) .question-row .explanation-cell { border-left: 1px solid var(--line); border-top: 0; }
+  .worksheet:not(.has-skills) .mobile-label { display: none; }
+}
+""")
     template = swap(template, "  <main>\n", "  <main>\n" + TEACHER_WORKSPACE)
     return swap(template, "  </main>", '      </div>\n    </div>\n    <footer class="map-footer"><a href="./">学生入口</a></footer>\n  </main>\n' + GRADE_DIALOG)
 
@@ -320,42 +346,40 @@ def teacher_script():
     source = read(SOURCE / "teacher.js")
     source = swap(source, "function titleFor(paper) {", 'function titleFor(paper) {\n  if (paper.locale === "zh-CN") return `${paper.display.domain} · ${paper.display.kind} ${paper.number}（中文版）`;')
     source = swap(source, 'const bank = JSON.parse(document.getElementById("practice-bank").textContent);\n', "")
+    source = swap(source, '  cell.append(node("p", "mobile-label", "能力要求"));', '  cell.append(node("p", "mobile-label", "考点与能力"));')
+    source = swap(source, '    activePaper.subject, "Grade "', '    mapTeacherSubjectLabel(activePaper.subject), "Grade "')
     source = swap(source, "    activePaper = paper;\n    location.hash = paper.id;", "    onPaperChange();\n    activePaper = paper;\n    location.hash = paper.id;")
     source = swap(source, '  row.append(stem, optionCell, explanation', '  explanation.append(node("div", "map-overlay"));\n  row.append(stem, optionCell, explanation')
     source = swap(source, '  get("worksheet-rows").replaceChildren(sheet);', '  get("worksheet-rows").replaceChildren(sheet);\n  renderedPaper = paper;\n  refreshOverlay();')
     source = swap(source, '  get("instructions").hidden = !activePaper.instructions;\n  rich(get("instructions"), activePaper.instructions);\n  renderWorksheet(activePaper);', '  showWorksheet(activePaper.id);')
-    source = swap(source, "  const subject = activePaper.subject;", '''  get("worksheet-grade").value = selectedGrade;
-  get("worksheet-filters").hidden = !activePaper;
+    source = swap(source, '''  const subject = activePaper.subject;
+  const level = activePaper.difficulty;
+  const subjects = [...new Set(bank.papers.map(paper => paper.subject))];
+  renderTabs(
+    get("subject-tabs"), subjects.map(value => ({ value, label: value })), subject,
+    (value, tabs) => activate(
+      bank.papers.find(paper => paper.subject === value && paper.difficulty === level)
+        || bank.papers.find(paper => paper.subject === value),
+      tabs,
+    ),
+  );
+  const inSubject = bank.papers.filter(paper => paper.subject === subject);''', '''  get("worksheet-filters").hidden = !activePaper;
   get("paper-panel").hidden = !activePaper;
   get("share-paper").disabled = !activePaper;
   if (!activePaper) {
     loading += 1;
     renderedPaper = null;
     get("worksheet-rows").replaceChildren();
-    get("worksheet-status").textContent = "Grade " + selectedGrade + " 尚未导入题库。";
+    get("worksheet-status").textContent = "这个科目和年级暂无原卷。";
     return;
   }
-  const gradePapers = bank.papers.filter(paper => String(paper.grade) === selectedGrade);
-  const subject = activePaper.subject;''')
-    source = swap(source, '  const subjects = [...new Set(bank.papers.map(paper => paper.subject))];', '  const subjects = [...new Set(gradePapers.map(paper => paper.subject))];')
-    source = swap(source, 'bank.papers.find(paper => paper.subject === value && paper.difficulty === level)', 'gradePapers.find(paper => paper.subject === value && paper.difficulty === level)')
-    source = swap(source, '|| bank.papers.find(paper => paper.subject === value)', '|| gradePapers.find(paper => paper.subject === value)')
-    source = swap(source, '  const inSubject = bank.papers.filter(paper => paper.subject === subject);', '  const inSubject = gradePapers.filter(paper => paper.subject === subject);')
+  get("worksheet-rows").closest(".worksheet").classList.toggle("has-skills", activePaper.subject === "Language Usage");
+  const level = activePaper.difficulty;
+  const inSubject = bank.papers;''')
     source = source[:source.index('window.addEventListener("hashchange"')]
     source += """
 let renderedPaper = null;
 let loading = 0;
-let selectedGrade = String(activePaper.grade);
-
-function selectGrade(grade) {
-  selectedGrade = grade;
-  activePaper = bank.papers.find(paper => String(paper.grade) === grade) || null;
-  onPaperChange();
-  if (activePaper) location.hash = activePaper.id;
-  else history.replaceState(null, "", location.pathname + location.search);
-  render();
-}
-
 function refreshOverlay() {
   for (const question of renderedPaper?.questions || []) {
     const holder = get("question-" + question.number).querySelector(".map-overlay");
@@ -388,34 +412,21 @@ function setCatalog(catalog) {
   bank.papers = catalog;
   papers.clear();
   for (const paper of catalog) papers.set(paper.id, paper);
-  activePaper = papers.get(activePaper?.id)
-    || catalog.find(paper => String(paper.grade) === selectedGrade) || null;
-  get("worksheet-grade").replaceChildren(...mapGradeOptions(catalog).map(([value, label]) => new Option(label, value)));
-  get("bank-total").textContent = catalog.length + " 份原卷 · "
-    + catalog.reduce((sum, paper) => sum + paper.questions.length, 0) + " 道题";
+  activePaper = papers.get(location.hash.slice(1)) || papers.get(activePaper?.id)
+    || catalog[0] || null;
   render();
 }
 
-get("worksheet-grade").onchange = event => selectGrade(event.target.value);
-window.addEventListener("hashchange", () => {
-  const paper = papers.get(location.hash.slice(1));
-  if (!paper || paper.id === activePaper?.id) return;
-  onPaperChange();
-  activePaper = paper;
-  selectedGrade = String(paper.grade);
-  render();
-});
 setCatalog(bank.papers);
 return {
   refreshOverlay,
   setCatalog,
   activeId: () => activePaper?.id,
-  open(id) {
+  open(id, writeHash = true) {
     const paper = papers.get(id);
     if (!paper || id === activePaper?.id) return;
     activePaper = paper;
-    selectedGrade = String(paper.grade);
-    location.hash = paper.id;
+    if (writeHash) location.hash = paper.id;
     render();
   },
 };

@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;self&#x27; &#x27;sha256-1Y6gpnvG3N29aBuFMZurM1DajqBLX0u22TNJXzsNoN4=&#x27; https://cdn.jsdelivr.net; connect-src &#x27;self&#x27; https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com wss://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data:; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
+  <meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;self&#x27; &#x27;sha256-HCBTqZo9mJ73MYaK2LPmi69lpKyBuGgATNVZ/ndWWMA=&#x27; https://cdn.jsdelivr.net; connect-src &#x27;self&#x27; https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com wss://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data:; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
   <meta name="referrer" content="no-referrer">
-  <link rel="stylesheet" href="cloud.css?v=1faf1bd9fa18">
+  <link rel="stylesheet" href="cloud.css?v=a1ef5fb76750">
   <title>MAP 作答记录 · 老师登录版本</title>
   <style>:root {
   color-scheme: light;
@@ -18,7 +18,7 @@
   --line: #d7e3ed;
   --page: #f2f6fa;
   --card: #fff;
-  --grid: minmax(0, 1.04fr) minmax(0, .85fr) minmax(0, 1.16fr);
+  --grid: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1.3fr);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -192,6 +192,22 @@ h1 { margin: 0; font-size: clamp(22px, 2.5vw, 31px); font-weight: 750; letter-sp
 .material-body { width: min(100%, 1050px); margin-inline: auto; padding: 12px 15px 14px; }
 .material-body > div + div { border-top: 1px solid var(--line); padding-top: 11px; margin-top: 11px; }
 
+.skill-cell { background: #fbf9f3; font-size: 13.5px; line-height: 1.65; }
+.skill-title { margin: 0; color: #6b4a12; font-size: 15px; font-weight: 700; }
+.skill-standard { margin: 2px 0 8px; color: var(--muted); font-size: 12px; }
+.skill-label { margin: 9px 0 3px; color: var(--navy); font-size: 12.5px; font-weight: 700; }
+.skill-list { margin: 0; padding-left: 17px; }
+.skill-list li + li { margin-top: 3px; }
+.skill-teach { margin: 10px 0 0; border-left: 3px solid #d5af62; background: #fff6e2; padding: 6px 8px; }
+.skill-empty { margin: 0; color: #9aa9b7; font-size: 13px; }
+
+@media (max-width: 1250px) {
+  .question-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .question-row > .cell:nth-child(3) { border-left: 0; }
+  .question-row > .cell:nth-child(n+3) { border-top: 1px solid #e6edf4; }
+  .column-headings { display: none; }
+  .mobile-label { display: block; color: var(--navy); font-size: 13px; font-weight: 680; margin: 0 0 7px; }
+}
 @media (max-width: 1050px) {
   .masthead-inner, main { width: calc(100% - 28px); }
   .cell { padding-inline: 11px; }
@@ -213,6 +229,18 @@ h1 { margin: 0; font-size: clamp(22px, 2.5vw, 31px); font-weight: 750; letter-sp
   .mobile-label { display: block; color: var(--navy); font-size: 13px; font-weight: 680; margin: 0 0 7px; }
   .question-row + .question-row { border-top: 3px solid var(--line); }
   .material-body { padding-inline: 11px; }
+}
+
+.worksheet:not(.has-skills) {
+  --grid: minmax(0, 1.04fr) minmax(0, .85fr) minmax(0, 1.16fr);
+}
+.worksheet:not(.has-skills) .skill-heading,
+.worksheet:not(.has-skills) .skill-cell { display: none; }
+@media (min-width: 731px) and (max-width: 1250px) {
+  .worksheet:not(.has-skills) .column-headings { display: grid; }
+  .worksheet:not(.has-skills) .question-row { grid-template-columns: var(--grid); }
+  .worksheet:not(.has-skills) .question-row .explanation-cell { border-left: 1px solid var(--line); border-top: 0; }
+  .worksheet:not(.has-skills) .mobile-label { display: none; }
 }
 </style>
 </head>
@@ -241,7 +269,27 @@ h1 { margin: 0; font-size: clamp(22px, 2.5vw, 31px); font-weight: 750; letter-sp
     </section>
     <p id="teacher-status" class="map-status" role="status"></p>
     <div id="teacher-workspace" hidden>
-      <section class="map-card" id="supplement-report" aria-labelledby="supplement-heading">
+      <section class="map-card">
+        <div class="map-toolbar">
+          <strong id="teacher-who"></strong>
+          <label>科目 <select id="worksheet-subject"><option value="Reading">Reading</option><option value="Language Usage">Language Use</option></select></label>
+          <label>年级 <select id="worksheet-grade"></select></label>
+          <button class="map-button" id="share-entry" disabled>复制本年级学生链接</button>
+          <button class="map-button" id="share-paper" disabled>复制当前原卷链接</button>
+          <button class="map-button" id="teacher-sign-out">退出</button>
+        </div>
+        <input id="share-link" class="map-share" aria-label="学生链接" readonly hidden>
+        <p id="share-status" class="map-status" role="status"></p>
+        <details id="import-bank">
+          <summary id="import-summary">题库导入</summary>
+          <form id="import-form" class="map-form">
+            <label>选择要导入的 MAP 本地老师版 HTML <input id="bank-file" type="file" accept=".html,text/html" required></label>
+            <button class="map-button map-primary" id="import-button" type="submit">导入 Supabase</button>
+          </form>
+          <p id="import-status" class="map-status" role="status"></p>
+        </details>
+      </section>
+      <section class="map-card" id="supplement-report" aria-labelledby="supplement-heading" hidden>
         <h2 id="supplement-heading">补充阅读进度</h2>
         <p class="map-muted">首次正确率按每道题的第一次作答计算。订正后，待订正题数会更新。</p>
         <div class="map-toolbar">
@@ -259,36 +307,21 @@ h1 { margin: 0; font-size: clamp(22px, 2.5vw, 31px); font-weight: 750; letter-sp
           <div id="reading-detail-content"></div>
         </section>
       </section>
-      <section class="map-card">
-        <div class="map-toolbar">
-          <strong id="teacher-who"></strong>
-          <button class="map-button" id="share-entry" disabled>复制学生链接</button>
-          <button class="map-button" id="share-paper" disabled>复制当前原卷链接</button>
-          <button class="map-button" id="teacher-sign-out">退出</button>
-        </div>
-        <input id="share-link" class="map-share" aria-label="学生链接" readonly hidden>
-        <p id="share-status" class="map-status" role="status"></p>
-        <details id="import-bank">
-          <summary id="import-summary">题库导入</summary>
-          <form id="import-form" class="map-form">
-            <label>选择要导入的 MAP 本地老师版 HTML <input id="bank-file" type="file" accept=".html,text/html" required></label>
-            <button class="map-button map-primary" id="import-button" type="submit">导入 Supabase</button>
-          </form>
-          <p id="import-status" class="map-status" role="status"></p>
-        </details>
-      </section>
       <section class="map-card" aria-labelledby="attempt-title">
         <h2 id="attempt-title">实时作答</h2>
         <div class="map-toolbar">
           <label>学生缩写 <input id="filter-student" type="search" maxlength="16"></label>
-          <label>状态 <select id="filter-state"><option value="">全部</option><option value="live">作答中</option><option value="submitted">已交卷</option></select></label>
+          <label>状态 <select id="filter-state">
+            <option value="">全部</option><option value="live">作答中</option>
+            <option value="inactive">已暂停或离开</option><option value="submitted">已交卷</option>
+          </select></label>
           <button class="map-button" id="refresh-attempts">刷新</button>
         </div>
         <p id="attempt-status" class="map-status" role="status"></p>
         <p id="attempt-empty" class="map-muted" hidden>这个筛选范围内暂无作答。</p>
         <div class="map-table-wrap">
           <table id="attempt-table" class="map-table" hidden>
-            <thead><tr><th scope="col">学生</th><th scope="col">原卷</th><th scope="col">进度／分数</th><th scope="col">更新时间</th><th scope="col">操作</th></tr></thead>
+            <thead><tr><th scope="col">学生</th><th scope="col">原卷</th><th scope="col">状态</th><th scope="col">进度／分数</th><th scope="col">最后活动</th><th scope="col">操作</th></tr></thead>
             <tbody id="attempt-rows"></tbody>
           </table>
         </div>
@@ -299,15 +332,8 @@ h1 { margin: 0; font-size: clamp(22px, 2.5vw, 31px); font-weight: 750; letter-sp
         <button class="map-button" id="clear-attempt">返回纯讲义</button>
       </section>
       <div id="teacher-worksheet" hidden>
-        <section class="map-card map-toolbar">
-          <label>讲义年级 <select id="worksheet-grade"></select></label>
-        </section>
         <p id="worksheet-status" class="map-status" role="status"></p>
     <section class="picker" id="worksheet-filters" aria-label="选择原卷">
-      <div class="picker-row">
-        <span class="picker-label" id="subject-label">科目</span>
-        <div class="tabs" id="subject-tabs" role="tablist" aria-labelledby="subject-label"></div>
-      </div>
       <div class="picker-row">
         <span class="picker-label" id="level-label">难度</span>
         <div class="tabs" id="level-tabs" role="tablist" aria-labelledby="level-label"></div>
@@ -333,7 +359,7 @@ h1 { margin: 0; font-size: clamp(22px, 2.5vw, 31px); font-weight: 750; letter-sp
       <div class="rich instructions" id="instructions" hidden></div>
       <section class="worksheet" aria-label="原卷题目、选项和解析">
         <div class="column-headings">
-          <span>题目</span><span>选项</span><span>中文解析</span>
+          <span>题目</span><span>选项</span><span>中文解析</span><span class="skill-heading">考点与能力</span>
         </div>
         <div id="worksheet-rows"></div>
       </section>
@@ -364,9 +390,9 @@ h1 { margin: 0; font-size: clamp(22px, 2.5vw, 31px); font-weight: 750; letter-sp
 
   <noscript><p>请在允许 JavaScript 的浏览器中打开此讲义。</p></noscript>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js" integrity="sha384-sddcMIX7Ar6auuLM3TihDPYO6uOeMYsjtmZKfi8V83eeqdFWdnpAtk90odEwbXjh" crossorigin="anonymous"></script>
-  <script src="cloud.js?v=32a48f92561d"></script>
+  <script src="cloud.js?v=b0b70610317b"></script>
   <script src="reading/supplement-report.js?v=babfca880bc0"></script>
-  <script src="teacher-cloud.js?v=cfe197c8871b"></script>
+  <script src="teacher-cloud.js?v=628ba7c6524a"></script>
   <script>"use strict";
 const MAP_CONFIG = {"url": "https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com", "key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1wbGF0Zm9ybSIsInJvbGUiOiJhbm9uIiwiZXhwIjozNjg2OTI1NzYzfQ.y45vSsbxFjV9k-psYujSR2YMtDOeZW_IDZS6eBlbRFc"};
 function startMapWorksheet(bank, loadPaper, overlay, onPaperChange) {
@@ -528,8 +554,34 @@ function questionRow(question) {
   explanation.append(node("p", "mobile-label", "中文解析"), answer, text);
   for (const note of question.notes) explanation.append(node("p", "source-note", note));
   explanation.append(node("div", "map-overlay"));
-  row.append(stem, optionCell, explanation);
+  row.append(stem, optionCell, explanation, skillCell(question.skills, rule));
   return row;
+}
+
+function skillCell(skills, rule) {
+  const cell = node("div", "cell skill-cell");
+  cell.append(node("p", "mobile-label", "考点与能力"));
+  if (!skills) {
+    cell.append(node("p", "skill-empty", "待补充"));
+    return cell;
+  }
+  cell.append(node("p", "skill-title", skills.ability));
+  if (skills.standard) cell.append(node("p", "skill-standard", skills.standard));
+  const sections = [["need", "学生要会什么"], ["clues", "文中怎么看出来"], ["traps", "错误选项错在哪"]];
+  for (const [field, label] of sections) {
+    if (!skills[field] || !skills[field].length) continue;
+    cell.append(node("p", "skill-label", label));
+    const list = node("ul", "skill-list");
+    for (const item of skills[field]) list.append(node("li", "", item));
+    cell.append(list);
+  }
+  if (skills.teach) {
+    const teach = node("p", "skill-teach");
+    teach.append(node("strong", "", "课堂讲法："), skills.teach);
+    cell.append(teach);
+  }
+  highlight(cell, rule);
+  return cell;
 }
 
 function materialSection(paper, questions) {
@@ -563,7 +615,6 @@ function renderWorksheet(paper) {
 }
 
 function render() {
-  get("worksheet-grade").value = selectedGrade;
   get("worksheet-filters").hidden = !activePaper;
   get("paper-panel").hidden = !activePaper;
   get("share-paper").disabled = !activePaper;
@@ -571,22 +622,12 @@ function render() {
     loading += 1;
     renderedPaper = null;
     get("worksheet-rows").replaceChildren();
-    get("worksheet-status").textContent = "Grade " + selectedGrade + " 尚未导入题库。";
+    get("worksheet-status").textContent = "这个科目和年级暂无原卷。";
     return;
   }
-  const gradePapers = bank.papers.filter(paper => String(paper.grade) === selectedGrade);
-  const subject = activePaper.subject;
+  get("worksheet-rows").closest(".worksheet").classList.toggle("has-skills", activePaper.subject === "Language Usage");
   const level = activePaper.difficulty;
-  const subjects = [...new Set(gradePapers.map(paper => paper.subject))];
-  renderTabs(
-    get("subject-tabs"), subjects.map(value => ({ value, label: value })), subject,
-    (value, tabs) => activate(
-      gradePapers.find(paper => paper.subject === value && paper.difficulty === level)
-        || gradePapers.find(paper => paper.subject === value),
-      tabs,
-    ),
-  );
-  const inSubject = gradePapers.filter(paper => paper.subject === subject);
+  const inSubject = bank.papers;
   const levels = levelOrder.filter(value => inSubject.some(paper => paper.difficulty === value));
   renderTabs(get("level-tabs"), levels.map(value => ({ value, label: value })), level, (value, tabs) => {
     activate(inSubject.find(paper => paper.difficulty === value), tabs);
@@ -599,7 +640,7 @@ function render() {
   get("paper-panel").setAttribute("aria-labelledby", get("paper-tabs").querySelector('[aria-selected="true"]').id);
   get("paper-title").textContent = titleFor(activePaper);
   get("paper-meta").textContent = [
-    activePaper.subject, "Grade " + activePaper.grade, level, activePaper.questions.length + " 题",
+    mapTeacherSubjectLabel(activePaper.subject), "Grade " + activePaper.grade, level, activePaper.questions.length + " 题",
   ].join(" · ");
   showWorksheet(activePaper.id);
 }
@@ -607,17 +648,6 @@ function render() {
 
 let renderedPaper = null;
 let loading = 0;
-let selectedGrade = String(activePaper.grade);
-
-function selectGrade(grade) {
-  selectedGrade = grade;
-  activePaper = bank.papers.find(paper => String(paper.grade) === grade) || null;
-  onPaperChange();
-  if (activePaper) location.hash = activePaper.id;
-  else history.replaceState(null, "", location.pathname + location.search);
-  render();
-}
-
 function refreshOverlay() {
   for (const question of renderedPaper?.questions || []) {
     const holder = get("question-" + question.number).querySelector(".map-overlay");
@@ -650,34 +680,21 @@ function setCatalog(catalog) {
   bank.papers = catalog;
   papers.clear();
   for (const paper of catalog) papers.set(paper.id, paper);
-  activePaper = papers.get(activePaper?.id)
-    || catalog.find(paper => String(paper.grade) === selectedGrade) || null;
-  get("worksheet-grade").replaceChildren(...mapGradeOptions(catalog).map(([value, label]) => new Option(label, value)));
-  get("bank-total").textContent = catalog.length + " 份原卷 · "
-    + catalog.reduce((sum, paper) => sum + paper.questions.length, 0) + " 道题";
+  activePaper = papers.get(location.hash.slice(1)) || papers.get(activePaper?.id)
+    || catalog[0] || null;
   render();
 }
 
-get("worksheet-grade").onchange = event => selectGrade(event.target.value);
-window.addEventListener("hashchange", () => {
-  const paper = papers.get(location.hash.slice(1));
-  if (!paper || paper.id === activePaper?.id) return;
-  onPaperChange();
-  activePaper = paper;
-  selectedGrade = String(paper.grade);
-  render();
-});
 setCatalog(bank.papers);
 return {
   refreshOverlay,
   setCatalog,
   activeId: () => activePaper?.id,
-  open(id) {
+  open(id, writeHash = true) {
     const paper = papers.get(id);
     if (!paper || id === activePaper?.id) return;
     activePaper = paper;
-    selectedGrade = String(paper.grade);
-    location.hash = paper.id;
+    if (writeHash) location.hash = paper.id;
     render();
   },
 };
