@@ -447,7 +447,8 @@ def public_config(det_page):
 
 
 def asset_url(name):
-    version = hashlib.sha256((SITE / name).read_bytes()).hexdigest()[:12]
+    # Pages serves Git's LF-normalized text even in a Windows checkout.
+    version = hashlib.sha256(read(SITE / name).encode("utf-8")).hexdigest()[:12]
     return f"{name}?v={version}"
 
 
