@@ -7,6 +7,7 @@ import html
 import json
 import re
 from pathlib import Path
+from textwrap import indent
 from urllib.parse import quote, urlsplit
 
 ROOT = Path(__file__).resolve().parent
@@ -82,6 +83,35 @@ READING_RESOURCES = """      <section id="reading-resources" class="map-card" ar
         </div>
         <p class="map-status" id="reading-supplement-status" role="status"></p>
       </section>
+"""
+
+STUDENT_QUIZ_STYLE = """
+main:has(> #practice-app:not([hidden]) > #quiz-view:not([hidden])) { max-width: 1520px; }
+.map-quiz-columns, .map-quiz-prompt { display: grid; gap: 14px; min-width: 0; }
+.map-quiz-columns { align-items: start; }
+.map-quiz-prompt > .panel, .map-quiz-options { min-width: 0; }
+.map-quiz-prompt .material-panel { margin-bottom: 0; }
+.map-quiz-options .choice-set { margin-top: 0; }
+.map-quiz-options .choice-set legend {
+  margin-bottom: 9px;
+  padding: 0;
+  color: var(--blue);
+  font-size: 17px;
+  font-weight: 700;
+}
+.map-quiz-options .question-actions .button { gap: 4px; padding-inline: 8px; }
+@media (min-width: 640px) {
+  .map-quiz-columns { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+@media (min-width: 640px) and (min-height: 520px) {
+  .map-quiz-options {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
+}
 """
 
 TEACHER_WORKSPACE = """
@@ -184,8 +214,33 @@ GRADE_DIALOG = """
 """
 
 
+def student_quiz_columns(template):
+    material_start = template.index('      <section class="panel material-panel"')
+    question_start = template.index('      <section class="panel question-panel"', material_start)
+    choices_start = template.index('        <fieldset class="choice-set">', question_start)
+    section_close = "      </section>\n"
+    question_end = template.index(section_close + "    </section>", choices_start)
+    materials = template[material_start:question_start]
+    question = template[question_start:choices_start] + section_close
+    choices = swap(template[choices_start:question_end],
+                   '<legend class="visually-hidden">选择一个答案</legend>', '<legend>作答选项</legend>')
+    columns = "".join((
+        '      <div class="map-quiz-columns">\n'
+        '        <div class="map-quiz-prompt">\n',
+        indent(question + materials, "    "),
+        '        </div>\n'
+        '        <section class="panel question-panel map-quiz-options" id="answer-panel" aria-label="作答区">\n',
+        indent(choices, "  "),
+        '        </section>\n'
+        '      </div>\n',
+    ))
+    return template[:material_start] + columns + template[question_end + len(section_close):]
+
+
 def student_template():
     template = read(SOURCE / "practice.template.html")
+    template = student_quiz_columns(template)
+    template = swap(template, "@@STYLE@@", "@@STYLE@@\n" + STUDENT_QUIZ_STYLE)
     template = swap(template, "<span>MAP 本地练习</span>", "<span>MAP 在线练习</span>")
     template = swap(template, "按科目、年级和难度，找到要练习的原卷。", "先选科目，再选年级和原卷。")
     template = swap(template, '<nav class="site-nav" aria-label="主要导航">', '<nav id="student-controls" class="site-nav" aria-label="主要导航" hidden>')
@@ -260,6 +315,7 @@ function requestFinish() {''')
     source = replace_function(source, "answerMark", "")
     source = replace_function(source, "renderTeacher", "")
     source = swap(source, '  renderTeacher(question, reviewed);\n', "")
+    source = swap(source, '  renderChoices(question);\n}', '  renderChoices(question);\n  get("answer-panel").scrollTop = 0;\n}')
     source = swap(source, '    input.disabled = reviewed;', '    input.disabled = reviewed || Boolean(record.submitRequested);')
     source = swap(source, '    if (reviewed && teacherEdition && question.key.includes(label)) row.classList.add("teacher-key");\n    if (!reviewed) {', '    if (!input.disabled) {')
     source = swap(source, '  if (!active.record.submittedAt) {', '  if (!active.record.submittedAt && !active.record.submitRequested) {')

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;self&#x27; &#x27;sha256-5kcRjigPFmAu+W2TZj7VQWfm/SFNq1JV3arHPul6ocQ=&#x27; https://cdn.jsdelivr.net; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com wss://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data:; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
+  <meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;self&#x27; &#x27;sha256-i/sbHtQabJPe05yl2lwGYHrzXYqK9hTddZAgbsDCHMo=&#x27; https://cdn.jsdelivr.net; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com wss://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data:; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
   <meta name="referrer" content="no-referrer">
   <link rel="stylesheet" href="cloud.css?v=3fb8cee32657">
   <title>MAP 在线练习</title>
@@ -379,6 +379,34 @@ dialog p { color: var(--muted); line-height: 1.6; }
   .brand-icon { display: none; }
   .number-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+
+
+main:has(> #practice-app:not([hidden]) > #quiz-view:not([hidden])) { max-width: 1520px; }
+.map-quiz-columns, .map-quiz-prompt { display: grid; gap: 14px; min-width: 0; }
+.map-quiz-columns { align-items: start; }
+.map-quiz-prompt > .panel, .map-quiz-options { min-width: 0; }
+.map-quiz-prompt .material-panel { margin-bottom: 0; }
+.map-quiz-options .choice-set { margin-top: 0; }
+.map-quiz-options .choice-set legend {
+  margin-bottom: 9px;
+  padding: 0;
+  color: var(--blue);
+  font-size: 17px;
+  font-weight: 700;
+}
+.map-quiz-options .question-actions .button { gap: 4px; padding-inline: 8px; }
+@media (min-width: 640px) {
+  .map-quiz-columns { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+@media (min-width: 640px) and (min-height: 520px) {
+  .map-quiz-options {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
+}
 </style>
 </head>
 <body>
@@ -498,29 +526,35 @@ dialog p { color: var(--muted); line-height: 1.6; }
         <div class="number-grid" id="number-grid"></div>
       </section>
       <div class="instructions rich" id="instructions" hidden></div>
-      <section class="panel material-panel" id="material-panel" aria-labelledby="material-title" hidden>
-        <h2 class="blue-bar" id="material-title">阅读材料</h2>
-        <div id="material-body" class="rich material-body"></div>
-      </section>
-      <section class="panel question-panel" id="question-panel" aria-labelledby="question-title">
-        <div class="question-title-row">
-          <h2 id="question-title" tabindex="-1"></h2>
-          <span id="original-number" class="original-number"></span>
+      <div class="map-quiz-columns">
+        <div class="map-quiz-prompt">
+          <section class="panel question-panel" id="question-panel" aria-labelledby="question-title">
+            <div class="question-title-row">
+              <h2 id="question-title" tabindex="-1"></h2>
+              <span id="original-number" class="original-number"></span>
+            </div>
+            <div id="question-stem" class="rich question-stem"></div>
+            <div id="related-questions"></div>
+          </section>
+          <section class="panel material-panel" id="material-panel" aria-labelledby="material-title" hidden>
+            <h2 class="blue-bar" id="material-title">阅读材料</h2>
+            <div id="material-body" class="rich material-body"></div>
+          </section>
         </div>
-        <div id="question-stem" class="rich question-stem"></div>
-        <div id="related-questions"></div>
-        <fieldset class="choice-set">
-          <legend class="visually-hidden">选择一个答案</legend>
-          <div id="choices"></div>
-        </fieldset>
-        <p class="feedback" id="feedback" hidden></p>
-        <div id="teacher-content"></div>
-        <div class="question-actions">
-          <button type="button" id="previous-question" class="button secondary"><span aria-hidden="true">←</span> 上一题</button>
-          <span id="position-label" class="position-label"></span>
-          <button type="button" id="next-question" class="button primary">下一题 <span aria-hidden="true">→</span></button>
-        </div>
-      </section>
+        <section class="panel question-panel map-quiz-options" id="answer-panel" aria-label="作答区">
+          <fieldset class="choice-set">
+            <legend>作答选项</legend>
+            <div id="choices"></div>
+          </fieldset>
+          <p class="feedback" id="feedback" hidden></p>
+          <div id="teacher-content"></div>
+          <div class="question-actions">
+            <button type="button" id="previous-question" class="button secondary"><span aria-hidden="true">←</span> 上一题</button>
+            <span id="position-label" class="position-label"></span>
+            <button type="button" id="next-question" class="button primary">下一题 <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+      </div>
     </section>
 
     <section id="history-view" aria-labelledby="history-title" hidden>
@@ -968,6 +1002,7 @@ function renderQuiz() {
   setRich(get("question-stem"), question.stem);
   renderReferences(question);
   renderChoices(question);
+  get("answer-panel").scrollTop = 0;
 }
 
 function goTo(index) {
