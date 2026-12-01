@@ -86,7 +86,7 @@ READING_RESOURCES = """      <section id="reading-resources" class="map-card" ar
 """
 
 STUDENT_QUIZ_STYLE = """
-main:has(> #practice-app:not([hidden]) > #quiz-view:not([hidden])) { max-width: 1520px; }
+main:has(> #practice-app:not([hidden]) > :is(#quiz-view, #assigned-quiz):not([hidden])) { max-width: 1520px; }
 .map-quiz-columns, .map-quiz-prompt { display: grid; gap: 14px; min-width: 0; }
 .map-quiz-columns { align-items: start; }
 .map-quiz-prompt > .panel, .map-quiz-options { min-width: 0; }
@@ -146,6 +146,7 @@ TEACHER_WORKSPACE = """
           <p id="import-status" class="map-status" role="status"></p>
         </details>
       </section>
+      <section class="map-card" id="teacher-assigned-tests" aria-label="指定学生测试" hidden></section>
       <section class="map-card" id="supplement-report" aria-labelledby="supplement-heading" hidden>
         <h2 id="supplement-heading">补充阅读进度</h2>
         <p class="map-muted">首次正确率按每道题的第一次作答计算。订正后，待订正题数会更新。</p>
@@ -246,6 +247,12 @@ def student_template():
     template = swap(template, '<nav class="site-nav" aria-label="主要导航">', '<nav id="student-controls" class="site-nav" aria-label="主要导航" hidden>')
     template = swap(template, '<button id="nav-history" type="button">练习记录</button>', '<button id="nav-history" type="button">练习记录</button><button id="change-student" type="button">更换学生</button>')
     template = swap(template, "  <main>\n", "  <main>\n" + STUDENT_GATE)
+    template = swap(template, '    <section id="setup-view" aria-labelledby="setup-title">\n',
+                    '    <section id="setup-view" aria-labelledby="setup-title">\n'
+                    '      <section class="map-card" id="student-assigned-tests" aria-label="老师布置的测试" hidden></section>\n')
+    template = swap(template, '    <section id="history-view" aria-labelledby="history-title" hidden>',
+                    '    <section id="assigned-quiz" aria-label="老师布置的测试" hidden></section>\n\n'
+                    '    <section id="history-view" aria-labelledby="history-title" hidden>')
     template = swap(template, "  </main>", '    </div>\n    <footer class="map-footer"><a href="作答记录-老师登录版本.html">老师入口</a></footer>\n  </main>')
     template = swap(template, '      <p class="local-note">作答进度和练习记录保存在当前浏览器。</p>',
                     READING_RESOURCES + '      <p class="local-note">MAP 原卷的作答进度自动同步给老师。使用当前浏览器继续上次练习。</p>')
@@ -262,7 +269,7 @@ def student_script():
   const inSubject = bank.papers.filter(paper => paper.subject === selection.subject);
   const grades = [...new Set(inSubject.map(paper => paper.grade))].sort((a, b) => a - b);
   selection.grade = fillSelect(get("grade"), grades.map(grade => [String(grade), `Grade ${grade}`]), selection.grade, "选择年级");''', '''  selection.subject = fillSelect(get("subject"), chinese
-    ? [["Reading", bank.papers[0].display.subject]]
+    ? [["Reading", bank.papers[0]?.display?.subject || "Reading"]]
     : MAP_PRACTICE_SUBJECTS, selection.subject, "选择科目");
   const inSubject = bank.papers.filter(paper => paper.subject === selection.subject);
   selection.grade = fillSelect(get("grade"), chinese
@@ -274,6 +281,12 @@ def student_script():
       : "请选择科目、年级、难度和原卷。";''')
     source = swap(source, "let active = null;", "let active = null;\nlet opening = 0;\nlet finishing = false;")
     source = swap(source, 'function showView(name) {\n', 'function showView(name) {\n  if (name !== "quiz") { opening += 1; cloud.show(null); }\n')
+    source = swap(source, '  for (const view of ["setup", "history"]) {',
+                  '  get("assigned-quiz").hidden = name !== "assigned";\n'
+                  '  if (name !== "assigned") assigned.leave();\n'
+                  '  for (const view of ["setup", "history"]) {')
+    source = swap(source, 'function showSetup() {\n  renderSetup();\n  showView("setup");\n}',
+                  'function showSetup() {\n  renderSetup();\n  showView("setup");\n  assigned.refresh();\n}')
     source = swap(source, 'id: now.toString(36) + "-" + Math.random().toString(36).slice(2),', "id: crypto.randomUUID(),\n    token: crypto.randomUUID(),\n    revision: 0,")
     source = replace_function(source, "saveAttempt", """
 function saveAttempt(record) {
@@ -377,7 +390,8 @@ if (linkedPaper) {
     source = swap(source, "`${paper.difficulty} · ${rangeLabel(questions)}", "`${chinese ? paper.display.difficulty : paper.difficulty} · ${rangeLabel(questions)}")
     source = swap(source, "`${paper.subject} · Grade ${paper.grade} · ${paper.difficulty}`", "(chinese ? `${paper.display.subject} · ${paper.grade} 年级 · ${paper.display.difficulty}` : `${mapPracticeSubjectLabel(paper.subject)} · Grade ${paper.grade} · ${paper.difficulty}`)")
     source = swap(source, '  element.innerHTML = markup;', '  element.innerHTML = markup;\n  if (chinese) {\n    for (const details of element.querySelectorAll("details.image-text")) details.open = true;\n  }')
-    return "function startMapPractice(bank, cloud, student, initialPaperId, initialSubject, initialGrade, chinese) {\n" + source + "}\nmountMapStudent();"
+    source = swap(source, '\nshowSetup();', '\nconst assigned = mountMapAssignedStudent({ cloud, showView, showSetup, initialTests });\nshowSetup();')
+    return "function startMapPractice(bank, cloud, student, initialPaperId, initialSubject, initialGrade, chinese, initialTests) {\n" + source + "}\nmountMapStudent();"
 
 
 def teacher_template():
@@ -542,6 +556,8 @@ def build(filename, name, title, template, script, config):
     loader += f'  <script src="{asset_url("cloud.js")}"></script>\n'
     if teacher:
         loader += f'  <script src="{asset_url("reading/supplement-report.js")}"></script>\n'
+    test_module = "assigned-teacher.js" if teacher else "assigned-student.js"
+    loader += f'  <script src="{asset_url(test_module)}"></script>\n'
     loader += f'  <script src="{asset_url(name.replace("practice", "student") + "-cloud.js")}"></script>'
     template = swap(template, '  <script id="practice-bank" type="application/json">@@BANK@@</script>', loader)
     template = swap(template, "@@SCRIPT@@", script)

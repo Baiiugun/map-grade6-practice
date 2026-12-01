@@ -97,8 +97,15 @@ function mapStudentCloud(classCode, student) {
 
   return {
     classCode,
+    student,
     async catalog() {
       return rpc("map_g6_catalog");
+    },
+    async assignedTests() {
+      return rpc("map_g6_student_tests", { p_student: student });
+    },
+    async submitAssignedTest(id, answers) {
+      return rpc("map_g6_submit_test", { p_student: student, p_test_id: id, p_answers: answers });
     },
     async paper(id) {
       if (!loaded.has(id)) {
@@ -264,19 +271,23 @@ async function mountMapStudent() {
     hint.textContent = "正在连接题库…";
     try {
       const cloud = mapStudentCloud(classCode, student);
-      const catalog = await cloud.catalog();
+      const [catalog, initialTests] = await Promise.all([
+        cloud.catalog(),
+        cloud.assignedTests().catch(() => []),
+      ]);
+      const hasPendingTest = Array.isArray(initialTests) && initialTests.some(test => !test.submitted_at);
       const papers = (catalog || []).filter(paper => chinese
         ? paper.locale === "zh-CN" && paper.subject === "Reading"
         : paper.locale !== "zh-CN");
-      if (!papers.length) throw new Error(chinese ? "中文阅读题库尚未导入，请联系老师。" : "题库尚未导入，请联系老师。");
+      if (!papers.length && !hasPendingTest) throw new Error(chinese ? "中文阅读题库尚未导入，请联系老师。" : "题库尚未导入，请联系老师。");
       const linkedPaper = usePaperLink ? papers.find(paper => paper.id === linkedId) : undefined;
       if (usePaperLink && !linkedPaper) {
         usePaperLink = false;
-        throw new Error("找不到链接里的原卷，请选择科目和年级后重试。");
+        if (!hasPendingTest) throw new Error("找不到链接里的原卷，请选择科目和年级后重试。");
       }
       const initialSubject = linkedPaper?.subject || selectedSubject;
       const initialGrade = linkedPaper ? String(linkedPaper.grade) : selectedGrade;
-      if (!papers.some(paper => paper.subject === initialSubject && String(paper.grade) === initialGrade)) {
+      if (!hasPendingTest && !papers.some(paper => paper.subject === initialSubject && String(paper.grade) === initialGrade)) {
         throw new Error(`${mapPracticeSubjectLabel(initialSubject)} · Grade ${initialGrade} 暂无题库，请选择其他年级。`);
       }
       const readingLink = get("resource-original-zh");
@@ -291,7 +302,7 @@ async function mountMapStudent() {
         mapWriteLocal(savedKey, { code: classCode, name: "" });
         location.reload();
       };
-      startMapPractice({ papers, images: {} }, cloud, student, linkedPaper?.id, initialSubject, initialGrade, chinese);
+      startMapPractice({ papers, images: {} }, cloud, student, linkedPaper?.id, initialSubject, initialGrade, chinese, initialTests);
     } catch (error) {
       get("join-view").hidden = false;
       get("practice-app").hidden = true;

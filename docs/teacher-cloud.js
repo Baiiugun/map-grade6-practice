@@ -88,6 +88,7 @@ async function mountMapTeacher() {
   let timer = null;
   let refreshSoon = null;
   let stopReadingReport = null;
+  let assignedTeacher = null;
 
   function title(paper) {
     if (!paper) return "原卷";
@@ -262,6 +263,7 @@ async function mountMapTeacher() {
     if (showSupplement && !stopReadingReport) stopReadingReport = watchSupplementReport(client);
     if (worksheet) worksheet.setCatalog(scopedPapers);
     else worksheet = startMapWorksheet({ papers: scopedPapers, images: {} }, loadPaper, overlay, () => updateSelected(null));
+    assignedTeacher?.setGrade(grade, [...papers.values()].filter(paper => String(paper.grade) === grade));
   }
 
   function linkedScope() {
@@ -305,7 +307,12 @@ async function mountMapTeacher() {
       const { data: settings, error: settingsError } = await client.from("map_g6_class").select("class_code").single();
       if (settingsError) throw settingsError;
       classCode = settings.class_code;
+      const assignmentAnchor = get("teacher-assigned-tests");
+      if (assignmentAnchor && typeof mountMapAssignedTeacher === "function") {
+        assignedTeacher = mountMapAssignedTeacher(assignmentAnchor, client, title);
+      }
       await loadCatalog();
+      assignedTeacher?.refresh();
       await refreshAttempts();
       realtime = client.channel("map-g6-attempts")
         .on("postgres_changes", { event: "*", schema: "public", table: "map_g6_attempts" }, scheduleRefresh)
