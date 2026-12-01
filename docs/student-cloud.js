@@ -175,10 +175,14 @@ async function mountMapStudent() {
       option.disabled = (chinese || subject.value === "Language Usage") && option.value !== "6";
       option.textContent = "Grade " + option.value + (option.disabled ? "（暂无题库）" : "");
     }
-    get("join-reading-resources").hidden = subject.value !== "Reading" || grade.value !== "6";
+    const gradeSixReading = subject.value === "Reading" && grade.value === "6";
+    get("join-reading-resources").hidden = !gradeSixReading;
+    start.classList.toggle("map-reading-primary", gradeSixReading);
+    const readingEntry = chinese ? "进入 Reading 中文原卷题库" : "进入 Reading 英文题库";
+    start.textContent = gradeSixReading ? readingEntry : "进入题库";
   }
 
-  toggle.textContent = chinese ? "返回英文原卷题库" : "Reading 中文原卷题库";
+  toggle.textContent = chinese ? "返回 Reading 英文题库" : "Reading 中文原卷题库";
   toggle.onclick = () => {
     if (chinese) url.searchParams.delete("reading");
     else url.searchParams.set("reading", "zh");

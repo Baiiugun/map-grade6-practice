@@ -50,12 +50,11 @@ STUDENT_GATE = """
       </form>
       <p id="join-status" class="map-status" role="status"></p>
       <div id="join-reading-resources" hidden>
-        <h2>Grade 6 Reading 学习资源</h2>
-        <nav class="edition-links" aria-label="选择阅读版本">
-          <a href="reading/supplement-zh.html">中文翻译版阅读练习</a>
-          <a href="reading/supplement-en.html">英文原版阅读练习</a>
-        </nav>
         <button class="map-button" id="reading-mode" type="button">Reading 中文原卷题库</button>
+        <nav class="supplement-links" aria-label="补充阅读练习">
+          <a href="reading/supplement-zh.html">补充阅读练习中文翻译</a>
+          <a href="reading/supplement-en.html">补充阅读练习英文原版</a>
+        </nav>
       </div>
     </section>
     <p id="sync-status" class="map-status" role="status"></p>
@@ -66,10 +65,10 @@ READING_RESOURCES = """      <section id="reading-resources" class="map-card" ar
         <h2 id="reading-resources-title">Reading 学习资源</h2>
         <div class="map-toolbar">
           <a class="map-button" href="reading/skills.html" target="_blank" rel="noopener">能力知识图谱（Grade 6）</a>
-          <a class="map-button" id="reading-supplement" target="_blank" rel="noopener" hidden>补充阅读练习</a>
-          <a class="map-button" id="resource-zh" href="reading/supplement-zh.html" hidden>中文翻译版阅读练习</a>
-          <a class="map-button" id="resource-en" href="reading/supplement-en.html" hidden>英文原版阅读练习</a>
           <a class="map-button" id="resource-original-zh" href="?reading=zh#subject=Reading&amp;grade=6" hidden>Reading 中文原卷题库</a>
+          <a class="map-button" id="reading-supplement" target="_blank" rel="noopener" hidden>补充阅读练习</a>
+          <a class="map-button" id="resource-zh" href="reading/supplement-zh.html" hidden>补充阅读练习中文翻译</a>
+          <a class="map-button" id="resource-en" href="reading/supplement-en.html" hidden>补充阅读练习英文原版</a>
         </div>
         <p class="map-status" id="reading-supplement-status" role="status"></p>
       </section>
