@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;self&#x27; &#x27;sha256-5kcRjigPFmAu+W2TZj7VQWfm/SFNq1JV3arHPul6ocQ=&#x27; https://cdn.jsdelivr.net; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com wss://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; style-src &#x27;self&#x27; &#x27;unsafe-inline&#x27;; img-src &#x27;self&#x27; data:; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
   <meta name="referrer" content="no-referrer">
-  <link rel="stylesheet" href="cloud.css?v=4787b7438f66">
+  <link rel="stylesheet" href="cloud.css?v=3fb8cee32657">
   <title>MAP 在线练习</title>
   <style>:root {
   color-scheme: light;
@@ -404,15 +404,25 @@ dialog p { color: var(--muted); line-height: 1.6; }
     <section id="join-view" class="map-card map-gate" aria-labelledby="join-title">
       <h1 id="join-title">进入练习</h1>
       <form id="join-form" class="map-form">
-        <label>1. 科目 <select id="join-subject" required>
-          <option value="">选择科目</option>
-          <option value="Reading">Reading</option>
-          <option value="Language Usage">Language Use</option>
-        </select></label>
-        <label>2. 年级 <select id="join-grade" required disabled><option value="">选择年级</option></select></label>
-        <label>姓名拼音缩写 <input id="student-name" maxlength="16" placeholder="例如 HQ" autocapitalize="characters" required></label>
-        <label>班级码 <input id="class-code" maxlength="36" autocomplete="off" spellcheck="false" required></label>
-        <button class="map-button map-primary" id="join-button" type="submit">进入题库</button>
+        <div class="map-entry-identity">
+          <label>姓名拼音缩写 <input id="student-name" maxlength="16" placeholder="例如 HQ" autocapitalize="characters" spellcheck="false" required></label>
+          <div id="class-code-field">
+            <label>班级码 <input id="class-code" maxlength="36" placeholder="粘贴老师给的班级码" autocomplete="off" spellcheck="false" required></label>
+          </div>
+        </div>
+        <fieldset class="map-entry-choice">
+          <legend>科目</legend>
+          <div id="join-subject" class="map-entry-subjects">
+            <button class="map-button" type="button" data-subject="Reading" aria-pressed="true">Reading</button>
+            <button class="map-button" type="button" data-subject="Language Usage" aria-pressed="false">Language Use</button>
+          </div>
+        </fieldset>
+        <fieldset class="map-entry-choice">
+          <legend>年级</legend>
+          <div id="join-grade" class="map-entry-grades"></div>
+          <p class="map-entry-scroll">左右滑动查看全部年级</p>
+        </fieldset>
+        <button class="map-button map-primary map-entry-submit" id="join-button" type="submit">进入题库</button>
       </form>
       <p id="join-status" class="map-status" role="status"></p>
       <div id="join-reading-resources" hidden>
@@ -546,7 +556,7 @@ dialog p { color: var(--muted); line-height: 1.6; }
   </dialog>
   <noscript><p class="storage-notice">请在允许 JavaScript 的浏览器中打开此文件。</p></noscript>
   <script src="cloud.js?v=32a48f92561d"></script>
-  <script src="student-cloud.js?v=8747f5c8b388"></script>
+  <script src="student-cloud.js?v=ee1e1750e79c"></script>
   <script>"use strict";
 const MAP_CONFIG = {"url": "https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com", "key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1wbGF0Zm9ybSIsInJvbGUiOiJhbm9uIiwiZXhwIjozNjg2OTI1NzYzfQ.y45vSsbxFjV9k-psYujSR2YMtDOeZW_IDZS6eBlbRFc"};
 function startMapPractice(bank, cloud, student, initialPaperId, initialSubject, initialGrade, chinese) {

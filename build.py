@@ -38,15 +38,25 @@ STUDENT_GATE = """
     <section id="join-view" class="map-card map-gate" aria-labelledby="join-title">
       <h1 id="join-title">进入练习</h1>
       <form id="join-form" class="map-form">
-        <label>1. 科目 <select id="join-subject" required>
-          <option value="">选择科目</option>
-          <option value="Reading">Reading</option>
-          <option value="Language Usage">Language Use</option>
-        </select></label>
-        <label>2. 年级 <select id="join-grade" required disabled><option value="">选择年级</option></select></label>
-        <label>姓名拼音缩写 <input id="student-name" maxlength="16" placeholder="例如 HQ" autocapitalize="characters" required></label>
-        <label>班级码 <input id="class-code" maxlength="36" autocomplete="off" spellcheck="false" required></label>
-        <button class="map-button map-primary" id="join-button" type="submit">进入题库</button>
+        <div class="map-entry-identity">
+          <label>姓名拼音缩写 <input id="student-name" maxlength="16" placeholder="例如 HQ" autocapitalize="characters" spellcheck="false" required></label>
+          <div id="class-code-field">
+            <label>班级码 <input id="class-code" maxlength="36" placeholder="粘贴老师给的班级码" autocomplete="off" spellcheck="false" required></label>
+          </div>
+        </div>
+        <fieldset class="map-entry-choice">
+          <legend>科目</legend>
+          <div id="join-subject" class="map-entry-subjects">
+            <button class="map-button" type="button" data-subject="Reading" aria-pressed="true">Reading</button>
+            <button class="map-button" type="button" data-subject="Language Usage" aria-pressed="false">Language Use</button>
+          </div>
+        </fieldset>
+        <fieldset class="map-entry-choice">
+          <legend>年级</legend>
+          <div id="join-grade" class="map-entry-grades"></div>
+          <p class="map-entry-scroll">左右滑动查看全部年级</p>
+        </fieldset>
+        <button class="map-button map-primary map-entry-submit" id="join-button" type="submit">进入题库</button>
       </form>
       <p id="join-status" class="map-status" role="status"></p>
       <div id="join-reading-resources" hidden>
